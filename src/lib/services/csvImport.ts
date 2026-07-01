@@ -240,7 +240,7 @@ export async function runCsvImport(supabase: TypedClient, input: RunImportInput)
 export async function listImportBatches(supabase: TypedClient) {
   const { data, error } = await supabase
     .from("csv_import_batches")
-    .select("*, sources:source_id(name)")
+    .select("*")
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) throw error;

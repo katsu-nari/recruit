@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -47,10 +47,6 @@ export function InterviewFormDialog({
   const [selectedApplicationId, setSelectedApplicationId] = useState(applicationId ?? "");
   const isEdit = Boolean(interview);
 
-  useEffect(() => {
-    if (open) setSelectedApplicationId(applicationId ?? "");
-  }, [open, applicationId]);
-
   const {
     register,
     handleSubmit,
@@ -62,9 +58,16 @@ export function InterviewFormDialog({
     defaultValues: buildDefaults(interview, defaultDate),
   });
 
-  useEffect(() => {
-    if (open) reset(buildDefaults(interview, defaultDate));
-  }, [open, interview, defaultDate, reset]);
+  // ダイアログが「閉→開」に切り替わったタイミングでフォーム状態を初期化する。
+  // (レンダー中の状態調整。React公式に推奨される、useEffectを使わない同期パターン)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setSelectedApplicationId(applicationId ?? "");
+      reset(buildDefaults(interview, defaultDate));
+    }
+  }
 
   async function onSubmit(values: InterviewFormValues) {
     if (!selectedApplicationId) {

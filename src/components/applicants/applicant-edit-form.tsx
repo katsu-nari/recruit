@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { applicantEditSchema, type ApplicantEditValues } from "@/lib/validation/applicant";
@@ -38,7 +38,7 @@ export function ApplicantEditForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<ApplicantEditValues>({
     resolver: zodResolver(applicantEditSchema),
@@ -63,7 +63,7 @@ export function ApplicantEditForm({
     },
   });
 
-  const status = watch("status");
+  const status = useWatch({ control, name: "status" });
 
   async function onSubmit(values: ApplicantEditValues) {
     setSubmitting(true);

@@ -34,7 +34,7 @@ export async function saveImportMappingsAction(
 export async function buildImportPreviewAction(
   sourceId: string,
   csvRows: Record<string, string>[]
-): Promise<ActionResult & { rows?: MappedImportRow[] }> {
+): Promise<{ ok: true; rows: MappedImportRow[] } | { ok: false; error: string }> {
   await requireUser();
   const supabase = await createClient();
   try {
@@ -56,7 +56,9 @@ export async function runCsvImportAction(input: {
     decision: RowDecision;
     linkApplicantId?: string;
   }[];
-}): Promise<ActionResult & { result?: { success: number; duplicate: number; error: number } }> {
+}): Promise<
+  { ok: true; result: { success: number; duplicate: number; error: number } } | { ok: false; error: string }
+> {
   const user = await requireUser();
   const supabase = await createClient();
   try {
