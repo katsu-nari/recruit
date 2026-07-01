@@ -93,6 +93,29 @@ export async function listApplications(
   return { rows: data ?? [], total: count ?? 0 };
 }
 
+/** カンバン表示用: 除外ステータス(退職者アーカイブ等)なしで全件取得し、呼び出し側でステータス別にグルーピングする */
+export async function listApplicationsForKanban(supabase: TypedClient, siteId: string | null) {
+  let query = supabase.from("v_application_list").select("*").order("applied_date", { ascending: false });
+  if (siteId) query = query.eq("site_id", siteId);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** 面接登録ダイアログの応募者選択肢（選考中のもののみ） */
+export async function listActiveApplicantOptions(supabase: TypedClient) {
+  const { data, error } = await supabase
+    .from("v_application_list")
+    .select("id, name, source_name, applied_date")
+    .not("status", "in", "(hired,declined,rejected)")
+    .order("applied_date", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    label: `${row.name}（${row.source_name} / ${row.applied_date}）`,
+  }));
+}
+
 export async function getApplicationDetail(supabase: TypedClient, applicationId: string) {
   const { data, error } = await supabase
     .from("v_application_list")

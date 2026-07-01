@@ -74,7 +74,7 @@ export async function deleteAttachmentAction(
 
 export async function getAttachmentDownloadUrlAction(
   filePath: string
-): Promise<ActionResult & { url?: string }> {
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   await requireUser();
   const supabase = await createClient();
   try {
