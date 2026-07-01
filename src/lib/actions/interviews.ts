@@ -13,7 +13,7 @@ import {
 import type { ActionResult } from "./auth";
 
 export async function createInterviewAction(
-  input: UpsertInterviewInput
+  input: Omit<UpsertInterviewInput, "actorId">
 ): Promise<ActionResult> {
   const user = await requireUser();
   const supabase = await createClient();
