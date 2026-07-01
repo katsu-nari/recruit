@@ -17,11 +17,16 @@ import type { Database } from "@/types/database";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type InterviewRow = Database["public"]["Views"]["v_interview_schedule"]["Row"];
+export interface ApplicantOption {
+  id: string;
+  label: string;
+}
 
 export function InterviewFormDialog({
   open,
   onOpenChange,
   applicationId,
+  applicantOptions,
   profiles,
   interview,
   onSaved,
@@ -29,14 +34,22 @@ export function InterviewFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  applicationId: string;
+  /** 応募者詳細画面から開く場合に固定の application_id を渡す */
+  applicationId?: string;
+  /** カレンダー等、応募者を選択させたい場合に候補一覧を渡す */
+  applicantOptions?: ApplicantOption[];
   profiles: Profile[];
   interview?: InterviewRow | null;
   onSaved?: () => void;
   defaultDate?: string;
 }) {
   const [submitting, setSubmitting] = useState(false);
+  const [selectedApplicationId, setSelectedApplicationId] = useState(applicationId ?? "");
   const isEdit = Boolean(interview);
+
+  useEffect(() => {
+    if (open) setSelectedApplicationId(applicationId ?? "");
+  }, [open, applicationId]);
 
   const {
     register,
@@ -54,6 +67,10 @@ export function InterviewFormDialog({
   }, [open, interview, defaultDate, reset]);
 
   async function onSubmit(values: InterviewFormValues) {
+    if (!selectedApplicationId) {
+      toast.error("応募者を選択してください");
+      return;
+    }
     setSubmitting(true);
     const scheduledAt = new Date(`${values.scheduled_date}T${values.scheduled_time}:00`).toISOString();
     const payload = {
@@ -70,8 +87,8 @@ export function InterviewFormDialog({
 
     const result =
       isEdit && interview
-        ? await updateInterviewAction(interview.id, applicationId, payload)
-        : await createInterviewAction({ applicationId, ...payload });
+        ? await updateInterviewAction(interview.id, selectedApplicationId, payload)
+        : await createInterviewAction({ applicationId: selectedApplicationId, ...payload });
 
     setSubmitting(false);
     if (!result.ok) {
@@ -87,6 +104,23 @@ export function InterviewFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={isEdit ? "面接情報の編集" : "面接の登録"} className="max-w-xl">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {!applicationId && !isEdit && applicantOptions && (
+            <div>
+              <Label htmlFor="applicant_select">対象応募者 *</Label>
+              <Select
+                id="applicant_select"
+                value={selectedApplicationId}
+                onChange={(e) => setSelectedApplicationId(e.target.value)}
+              >
+                <option value="">選択してください</option>
+                {applicantOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="interview_type">面接種別 *</Label>
